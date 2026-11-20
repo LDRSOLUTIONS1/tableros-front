@@ -1,27 +1,26 @@
 import React, { useContext, useEffect, useState } from "react";
-import { Box, Typography, Paper, useTheme, useMediaQuery } from "@mui/material";
+import { Box } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { DataGrid, GridActionsCellItem } from "@mui/x-data-grid";
+import { GridActionsCellItem } from "@mui/x-data-grid";
 import ModalDetalleTableros from "../Modals/ModalDetalleTableros";
 import TablerosContext from "../../Context/Tableros/TablerosContext";
 import EditIcon from "@mui/icons-material/Edit";
 import { dateFormatter } from "../../Utils/dateFormatter";
 import EditTableros from "../../Moduls/Tableros/EditTableros";
-import AddIcon from "@mui/icons-material/Add";
 import { Button } from "@mui/material";
 import AddTableros from "../../Moduls/Tableros/AddTableros";
 import { EstadoChip } from "../../Utils/EstadoChip";
-import { esES } from "@mui/x-data-grid/locales";
 import CategoríasContext from "../../Context/Categorías/CategoríasContext";
 import ModalTablero from "../Modals/ModalTablero";
 import { useNavigate } from "react-router-dom";
 import FolderOpenIcon from "@mui/icons-material/FolderOpen";
 
+import CorporateTable from "./CorporateTable";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+
 export default function TableTableros({ rows = [] }) {
   const { tablero, GetTablero } = useContext(TablerosContext);
-  const theme = useTheme();
   const navigate = useNavigate();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [openModal, setOpenModal] = useState(false);
   const { categorias, GetCategorias } = useContext(CategoríasContext);
   const role_id = localStorage.getItem("role_id");
@@ -208,110 +207,17 @@ export default function TableTableros({ rows = [] }) {
 
   return (
     <>
-      <Paper
-        elevation={0}
-        sx={{
-          p: 3,
-          borderRadius: 4,
-          border: "1px solid #000000",
-        }}
-      >
-        <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-          Lista de tableros
-        </Typography>
-
-        <Box
-          sx={{
-            width: "100%",
-            height: isMobile ? 400 : 500,
-          }}
-        >
-          <DataGrid
-            rows={rows}
-            columns={columns}
-            showToolbar
-            autoHeight={isMobile}
-            checkboxSelection={false}
-            disableRowSelectionOnClick
-            pageSizeOptions={[5, 10, 20, 50, 100]}
-            initialState={{
-              pagination: {
-                paginationModel: { pageSize: 10, page: 0 },
-              },
-              sorting: {
-                sortModel: [{ field: "id", sort: "desc" }],
-              },
-            }}
-            slots={{
-              toolbar: () => (
-                <Box
-                  sx={{
-                    p: 1,
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <Typography fontWeight={600}>Total: {rows.length}</Typography>
-                  {role_id !== "4" && (
-                    <Button
-                      variant="contained"
-                      startIcon={<AddIcon />}
-                      onClick={handleClickOpenAdd}
-                      sx={{ borderRadius: 3 }}
-                    >
-                      Nuevo tablero
-                    </Button>
-                  )}
-                </Box>
-              ),
-            }}
-            localeText={esES.components.MuiDataGrid.defaultProps.localeText}
-            sx={{
-              border: "none",
-
-              "& .MuiDataGrid-columnHeaders": {
-                backgroundColor: theme.palette.grey[100],
-                fontWeight: 700,
-                fontSize: "0.85rem",
-                letterSpacing: 0.5,
-                borderBottom: `2px solid ${theme.palette.primary.main}`,
-              },
-              "& .MuiDataGrid-footerContainer": {
-                borderTop: `2px solid ${theme.palette.primary.main}`,
-              },
-
-              "& .MuiDataGrid-cell": {
-                borderBottom: "1px solid #000000",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              },
-
-              "& .MuiDataGrid-columnSeparator": {
-                opacity: 0.3,
-                cursor: "col-resize",
-              },
-
-              "& .MuiDataGrid-columnSeparator:hover": {
-                opacity: 1,
-                color: theme.palette.primary.main,
-              },
-
-              "& .MuiDataGrid-columnHeader:active .MuiDataGrid-columnSeparator":
-                {
-                  color: theme.palette.primary.main,
-                  width: 2,
-                },
-
-              "& .MuiDataGrid-row:hover": {
-                backgroundColor: theme.palette.action.hover,
-                transition: "0.2s ease-in-out",
-              },
-            }}
-          />
-        </Box>
-      </Paper>
+      <CorporateTable
+        title="Tableros"
+        subtitle="Administración de tableros de Power BI"
+        icon={<DashboardIcon />}
+        entityLabel="tableros"
+        fileName="Tableros"
+        addLabel="Nuevo tablero"
+        onAdd={role_id !== "4" ? handleClickOpenAdd : undefined}
+        rows={rows}
+        columns={columns}
+      />
       <ModalDetalleTableros
         open={openModal}
         handleClose={handleClose}

@@ -1,20 +1,12 @@
 import React from "react";
-import {
-  Box,
-  Typography,
-  Paper,
-  Chip,
-  useTheme,
-  useMediaQuery,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
+import { Chip } from "@mui/material";
 import { dateFormatter } from "../../Utils/dateFormatter";
-import { esES } from "@mui/x-data-grid/locales";
+import CorporateTable from "./CorporateTable";
+import HistoryIcon from "@mui/icons-material/History";
+import GridViewIcon from "@mui/icons-material/GridView";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 
 export default function TableLogs({ rows = [] }) {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
   const columns = [
     {
       field: "nombre_usuario",
@@ -72,101 +64,18 @@ export default function TableLogs({ rows = [] }) {
   ];
 
   return (
-    <>
-      <Paper
-        elevation={0}
-        sx={{
-          p: 3,
-          borderRadius: 4,
-          border: "1px solid #000000",
-        }}
-      >
-        <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-          Lista de logs
-        </Typography>
-
-        <Box
-          sx={{
-            width: "100%",
-            height: isMobile ? 400 : 500,
-          }}
-        >
-          <DataGrid
-            rows={rows}
-            columns={columns}
-            showToolbar
-            autoHeight={isMobile}
-            checkboxSelection={false}
-            disableRowSelectionOnClick
-            pageSizeOptions={[5, 10, 20, 50, 100]}
-            initialState={{
-              pagination: {
-                paginationModel: { pageSize: 10, page: 0 },
-              },
-              sorting: {
-                sortModel: [{ field: "id", sort: "desc" }],
-              },
-            }}
-            slots={{
-              toolbar: () => (
-                <Box
-                  sx={{
-                    p: 1,
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <Typography fontWeight={600}>Total: {rows.length}</Typography>
-                </Box>
-              ),
-            }}
-            localeText={esES.components.MuiDataGrid.defaultProps.localeText}
-            sx={{
-              border: "none",
-
-              "& .MuiDataGrid-columnHeaders": {
-                backgroundColor: theme.palette.grey[100],
-                fontWeight: 700,
-                fontSize: "0.85rem",
-                letterSpacing: 0.5,
-                borderBottom: `2px solid ${theme.palette.primary.main}`,
-              },
-              "& .MuiDataGrid-footerContainer": {
-                borderTop: `2px solid ${theme.palette.primary.main}`,
-              },
-
-              "& .MuiDataGrid-cell": {
-                borderBottom: "1px solid #000000",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              },
-
-              "& .MuiDataGrid-columnSeparator": {
-                opacity: 0.3,
-                cursor: "col-resize",
-              },
-
-              "& .MuiDataGrid-columnSeparator:hover": {
-                opacity: 1,
-                color: theme.palette.primary.main,
-              },
-
-              "& .MuiDataGrid-columnHeader:active .MuiDataGrid-columnSeparator":
-                {
-                  color: theme.palette.primary.main,
-                  width: 2,
-                },
-
-              "& .MuiDataGrid-row:hover": {
-                backgroundColor: theme.palette.action.hover,
-                transition: "0.2s ease-in-out",
-              },
-            }}
-          />
-        </Box>
-      </Paper>
-    </>
+    <CorporateTable
+        title="Logs de acceso"
+        subtitle="Historial de inicios y cierres de sesión"
+        icon={<HistoryIcon />}
+        fileName="Logs"
+        showStatusFilter={false}
+        kpis={[
+          { label: "Total de accesos", value: rows.length, color: "primary", icon: <GridViewIcon /> },
+          { label: "Sesiones activas", value: rows.filter((r) => !r.logout_at).length, color: "success", icon: <CheckCircleIcon /> },
+        ]}
+        rows={rows}
+        columns={columns}
+    />
   );
 }

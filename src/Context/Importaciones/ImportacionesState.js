@@ -124,6 +124,71 @@ const ImportacionesState = ({ children }) => {
       .catch(handleError);
   };
 
+  // Consulta el estado de la versión hasta que termine de procesarse.
+  const PollVersion = (sourceId, versionId) => {
+    const intervalo = 5000;
+    const maxIntentos = 720; // ~1 hora
+    let intentos = 0;
+    let erroresSeguidos = 0;
+
+    const consultar = async () => {
+      intentos += 1;
+
+      try {
+        const res = await MethodGet(`/${sourceId}/versiones`);
+        erroresSeguidos = 0;
+
+        const version = (res.data?.versions || []).find(
+          (v) => Number(v.id) === Number(versionId),
+        );
+
+        if (version && version.status === "completed") {
+          Swal.fire({
+            title: "Éxito",
+            text: `Importación completada: ${Number(
+              version.total_rows,
+            ).toLocaleString("es-MX")} registros procesados.`,
+            icon: "success",
+          });
+          GetImportaciones();
+          await GetImportacionesPorTablero();
+          return;
+        }
+
+        if (version && version.status === "failed") {
+          Swal.fire({
+            title: "La importación falló",
+            text:
+              version.error_message ||
+              "Ocurrió un error al procesar el archivo.",
+            icon: "error",
+          });
+          GetImportaciones();
+          return;
+        }
+      } catch (error) {
+        erroresSeguidos += 1;
+
+        if (erroresSeguidos >= 5) {
+          handleError(error);
+          return;
+        }
+      }
+
+      if (intentos < maxIntentos) {
+        window.setTimeout(consultar, intervalo);
+      } else {
+        Swal.fire(
+          "Importación en proceso",
+          "La importación sigue en proceso. Revisa el historial de versiones más tarde.",
+          "info",
+        );
+      }
+    };
+
+    window.setTimeout(consultar, intervalo);
+  };
+
   const AddFile = async ({ archivo, id_importacion }) => {
     if (importacionEnCurso.current) {
       return false;
@@ -151,7 +216,24 @@ const ImportacionesState = ({ children }) => {
         imageHeaders,
       );
 
-      const { message, errores } = res.data || {};
+      const { message, errores, data } = res.data || {};
+
+      // 202: el servidor procesa el archivo en segundo plano.
+      if (res.status === 202 && data?.version_id) {
+        Swal.fire({
+          toast: true,
+          position: "top-end",
+          icon: "info",
+          title: "Archivo recibido. Procesando en segundo plano...",
+          showConfirmButton: false,
+          timer: 5000,
+        });
+
+        GetImportaciones();
+        PollVersion(id_importacion, data.version_id);
+
+        return true;
+      }
 
       if (Array.isArray(errores) && errores.length > 0) {
         Swal.fire({
