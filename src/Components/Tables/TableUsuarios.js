@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
+import { Box, Tooltip, Typography } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import ModalDetalleUsuarios from "../Modals/ModalDetalleUsuarios";
@@ -107,6 +108,78 @@ export default function TableUsuarios({ rows = [] }) {
       align: "center",
       headerAlign: "center",
       minWidth: 100,
+    },
+    {
+      field: "empresa_puesto",
+      headerName: "Empresa / Puesto",
+      flex: 1.8,
+      align: "left",
+      headerAlign: "center",
+      minWidth: 260,
+      valueGetter: (value, row) =>
+        [row.brand, row.location_name, row.puesto, row.area]
+          .filter(Boolean)
+          .join(" · ") || "N/A",
+      renderCell: (params) => {
+        const brand = params.row.brand ?? "N/A";
+        const location = params.row.location_name ?? "N/A";
+        const puesto = params.row.puesto ?? "N/A";
+        const area = params.row.area ?? "N/A";
+
+        return (
+          <Tooltip
+            arrow
+            placement="top-start"
+            title={
+              <Box sx={{ p: 0.25 }}>
+                <Typography variant="caption" display="block" fontWeight={600}>
+                  {brand} · {location}
+                </Typography>
+                <Typography variant="caption" display="block">
+                  {puesto} · {area}
+                </Typography>
+              </Box>
+            }
+          >
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                height: "100%",
+                width: "100%",
+                overflow: "hidden",
+                lineHeight: 1.3,
+              }}
+            >
+              <Typography variant="body2" fontWeight={600} noWrap>
+                {brand}
+                <Box
+                  component="span"
+                  sx={{
+                    fontWeight: 400,
+                    color: "text.secondary",
+                    fontSize: "0.75rem",
+                  }}
+                >
+                  {" · "}
+                  {location}
+                </Box>
+              </Typography>
+              <Typography variant="caption" color="text.secondary" noWrap>
+                <Box
+                  component="span"
+                  sx={{ fontWeight: 600, color: "text.primary" }}
+                >
+                  {puesto}
+                </Box>
+                {" · "}
+                {area}
+              </Typography>
+            </Box>
+          </Tooltip>
+        );
+      },
     },
     {
       field: "rol",

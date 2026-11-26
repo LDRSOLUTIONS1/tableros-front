@@ -5,6 +5,7 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import { PrivateRouter } from "./PrivateRouter";
 import AuthContext from "../Context/Auth/AuthContext";
 import LoadingComponent from "../Components/Loading/LoadingComponent";
@@ -35,14 +36,14 @@ const AppRouter = () => {
   }, []);
 
   useEffect(() => {
-    if (!loading) {
-      setTimeout(() => setShowLoader(false), 800);
+    if (loading) {
+      setShowLoader(true);
+      return undefined;
     }
-  }, [loading]);
 
-  if (showLoader) {
-    return <LoadingComponent loading={loading} />;
-  }
+    const hideTimer = setTimeout(() => setShowLoader(false), 950);
+    return () => clearTimeout(hideTimer);
+  }, [loading]);
 
   // if (!authenticated && errorAuth) {
   //   window.location.href = "https://ldrhsys.ldrhumanresources.com/";
@@ -57,25 +58,33 @@ const AppRouter = () => {
   if (role_id === "4" || role_id === "4") PrivateComponent = ConsultorRoutes;
 
   return (
-    <Router>
-      <Routes>
-        {authenticated && PrivateComponent && (
-          <Route path="/" element={<Navigate to="/Inicio" replace />} />
-        )}
+    <>
+      {!showLoader && (
+        <Router>
+          <Routes>
+            {authenticated && PrivateComponent && (
+              <Route path="/" element={<Navigate to="/Inicio" replace />} />
+            )}
 
-        {PrivateComponent && (
-          <Route
-            path="/*"
-            element={
-              <PrivateRouter
-                component={PrivateComponent}
-                isAuthenticated={authenticated}
+            {PrivateComponent && (
+              <Route
+                path="/*"
+                element={
+                  <PrivateRouter
+                    component={PrivateComponent}
+                    isAuthenticated={authenticated}
+                  />
+                }
               />
-            }
-          />
-        )}
-      </Routes>
-    </Router>
+            )}
+          </Routes>
+        </Router>
+      )}
+
+      <AnimatePresence>
+        {showLoader && <LoadingComponent key="app-loader" loading={loading} />}
+      </AnimatePresence>
+    </>
   );
 };
 

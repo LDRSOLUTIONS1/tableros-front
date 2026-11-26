@@ -173,6 +173,7 @@ export default function TableImportacionesPorTablero({ rows = [] }) {
           <Accordion
             key={tablero.id}
             expanded={expandido === tablero.id}
+            slotProps={{ transition: { unmountOnExit: true } }}
             onChange={(event, abierto) =>
               setExpandido(abierto ? tablero.id : null)
             }
