@@ -124,7 +124,7 @@ function getLoadingPalette(isDark) {
       pillBgLoading: "rgba(56, 189, 248, 0.14)",
       pillBgSuccess: "rgba(48, 209, 88, 0.16)",
       pillBorderLoading: "1px solid rgba(125, 211, 252, 0.3)",
-      pillBorderSuccess: "1px solid rgba(52, 211, 153, 0.4)",
+      pillBorderSuccess: "1px solid rgba(52, 211, 153, 0.4)", 
       pillDotLoading: "#38BDF8",
       pillDotSuccess: "#34D399",
       pillDotGlowLoading: "0 0 10px #38BDF8",
@@ -382,7 +382,7 @@ function LuminousOrbitalRing({ value, reducedMotion, palette }) {
 LuminousOrbitalRing.propTypes = {
   value: PropTypes.number.isRequired,
   reducedMotion: PropTypes.bool.isRequired,
-  palette: PropTypes.object.isRequired,
+  palette: PropTypes.object.isRequired, 
 };
 
 function ApplePaySuccessBadge({ reducedMotion, palette }) {
