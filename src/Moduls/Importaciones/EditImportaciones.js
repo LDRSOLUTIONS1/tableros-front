@@ -5,16 +5,38 @@ import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import { useEffect, useContext, useState } from "react";
+import { useCallback, useEffect, useContext, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
-import { Grid, MenuItem } from "@mui/material";
+import {
+  Alert,
+  Box,
+  CircularProgress,
+  Grid,
+  MenuItem,
+  Typography,
+} from "@mui/material";
 import MethodGet from "../../Config/Service";
 import ImportacionesContext from "../../Context/Importaciones/ImportacionesContext";
+
+const DEFAULT_VALUES = {
+  codigo: "",
+  nombre: "",
+  descripcion: "",
+  estado: "",
+};
+
+const ESTADOS = [
+  { id: 1, nombre: "Inactivo" },
+  { id: 2, nombre: "Activo" },
+];
 
 export default function EditImportaciones({ open, handleClose, id }) {
   const { EditImportaciones } = useContext(ImportacionesContext);
 
-  const [importacion, setImportacion] = useState(null);
+  const [loading, setLoading] = useState(Boolean(open && id));
+  const [saving, setSaving] = useState(false);
+  const [errorCarga, setErrorCarga] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
 
   const {
     control,
@@ -23,54 +45,80 @@ export default function EditImportaciones({ open, handleClose, id }) {
     handleSubmit,
     reset,
   } = useForm({
-    defaultValues: {
-      codigo: "",
-      nombre: "",
-      descripcion: "",
-      estado: "",
-    },
+    defaultValues: DEFAULT_VALUES,
   });
 
+  const cargarImportacion = useCallback(
+    async (signal) => {
+      if (!open || !id) return;
+
+      setLoading(true);
+      setErrorCarga("");
+
+      try {
+        const res = await MethodGet(`/importaciones/${id}`, undefined, {
+          signal,
+        });
+
+        if (signal?.aborted) return;
+
+        const data = res.data || {};
+        reset({
+          codigo: data.codigo ?? "",
+          nombre: data.nombre ?? "",
+          descripcion: data.descripcion ?? "",
+          estado: data.estado ?? "",
+        });
+      } catch (error) {
+        if (signal?.aborted || error?.code === "ERR_CANCELED") return;
+
+        setErrorCarga(
+          error?.response?.data?.message ||
+          "No fue posible cargar la información de esta fuente de Excel.",
+        );
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [id, open, reset],
+  );
+
   useEffect(() => {
-    if (!id) return;
+    if (!open || !id) return undefined;
 
-    MethodGet(`/importaciones/${id}`)
-      .then((res) => {
-        setImportacion(res.data);
-      })
-      .catch(console.log);
-  }, [id]);
+    const controller = new AbortController();
+    cargarImportacion(controller.signal);
 
-  useEffect(() => {
-    if (importacion) {
-      reset({
-        codigo: importacion.codigo || "",
-        nombre: importacion.nombre || "",
-        descripcion: importacion.descripcion || "",
-        estado: importacion.estado || "",
-      });
-    }
-  }, [importacion, reset]);
+    return () => {
+      controller.abort();
+    };
+  }, [open, id, reloadTick, cargarImportacion]);
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
+    if (loading || saving || errorCarga) return;
+
+    setSaving(true);
     const payload = {
       ...data,
       id,
     };
 
-    EditImportaciones(payload);
-    handleClose();
+    const ok = await EditImportaciones(payload);
+    setSaving(false);
+
+    if (ok) {
+      reset(DEFAULT_VALUES);
+      handleClose();
+    }
   };
 
   const handleDialogClose = () => {
-    reset();
+    if (saving) return;
+    reset(DEFAULT_VALUES);
     handleClose();
   };
-
-  const estado = [
-    { id: 1, nombre: "Inactivo" },
-    { id: 2, nombre: "Activo" },
-  ];
 
   return (
     <Dialog open={open} onClose={handleDialogClose} fullWidth maxWidth="sm">
@@ -86,83 +134,121 @@ export default function EditImportaciones({ open, handleClose, id }) {
         }}
       >
         <DialogContent>
-          <Grid container spacing={2}>
-            <Grid size={12}>
-              <TextField
-                fullWidth
-                label="Código"
-                InputLabelProps={{ shrink: true }}
-                {...register("codigo", {
-                  maxLength: { value: 255, message: "Máximo 255 caracteres" },
-                })}
-                error={!!errors.codigo}
-                helperText={errors.codigo?.message}
-              />
-            </Grid>
+          {loading ? (
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 1.5,
+                py: 5,
+              }}
+            >
+              <CircularProgress size={32} />
+              <Typography variant="body2" color="text.secondary">
+                Cargando información de la fuente...
+              </Typography>
+            </Box>
+          ) : errorCarga ? (
+            <Alert
+              severity="error"
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => setReloadTick((tick) => tick + 1)}
+                >
+                  Reintentar
+                </Button>
+              }
+            >
+              {errorCarga}
+            </Alert>
+          ) : (
+            <Grid container spacing={2} sx={{ pt: 0.5 }}>
+              <Grid size={12}>
+                <TextField
+                  fullWidth
+                  label="Código"
+                  disabled={saving}
+                  InputLabelProps={{ shrink: true }}
+                  {...register("codigo", {
+                    maxLength: { value: 255, message: "Máximo 255 caracteres" },
+                  })}
+                  error={!!errors.codigo}
+                  helperText={errors.codigo?.message}
+                />
+              </Grid>
 
-            <Grid size={12}>
-              <TextField
-                fullWidth
-                label="Nombre"
-                InputLabelProps={{ shrink: true }}
-                {...register("nombre", {
-                  required: "Este campo es obligatorio",
-                  minLength: { value: 1, message: "Mínimo 1 carácter" },
-                  maxLength: { value: 255, message: "Máximo 255 caracteres" },
-                })}
-                error={!!errors.nombre}
-                helperText={errors.nombre?.message}
-              />
-            </Grid>
+              <Grid size={12}>
+                <TextField
+                  fullWidth
+                  label="Nombre"
+                  disabled={saving}
+                  InputLabelProps={{ shrink: true }}
+                  {...register("nombre", {
+                    required: "Este campo es obligatorio",
+                    minLength: { value: 1, message: "Mínimo 1 carácter" },
+                    maxLength: { value: 255, message: "Máximo 255 caracteres" },
+                  })}
+                  error={!!errors.nombre}
+                  helperText={errors.nombre?.message}
+                />
+              </Grid>
 
-            <Grid size={12}>
-              <TextField
-                fullWidth
-                label="Descripción"
-                InputLabelProps={{ shrink: true }}
-                {...register("descripcion", {
-                  maxLength: { value: 500, message: "Máximo 500 caracteres" },
-                })}
-                error={!!errors.descripcion}
-                helperText={errors.descripcion?.message}
-              />
-            </Grid>
+              <Grid size={12}>
+                <TextField
+                  fullWidth
+                  label="Descripción"
+                  disabled={saving}
+                  InputLabelProps={{ shrink: true }}
+                  {...register("descripcion", {
+                    maxLength: { value: 500, message: "Máximo 500 caracteres" },
+                  })}
+                  error={!!errors.descripcion}
+                  helperText={errors.descripcion?.message}
+                />
+              </Grid>
 
-            <Grid size={12}>
-              <Controller
-                name="estado"
-                control={control}
-                rules={{
-                  required: "Este campo es obligatorio",
-                }}
-                render={({ field }) => (
-                  <TextField
-                    select
-                    fullWidth
-                    label="Estatus"
-                    {...field}
-                    error={!!errors.estado}
-                    helperText={errors.estado?.message}
-                  >
-                    <MenuItem value="">
-                      <em>-- Seleccionar una opción --</em>
-                    </MenuItem>
-
-                    {estado.map((item) => (
-                      <MenuItem key={item.id} value={item.id}>
-                        {item.nombre}
+              <Grid size={12}>
+                <Controller
+                  name="estado"
+                  control={control}
+                  rules={{
+                    required: "Este campo es obligatorio",
+                  }}
+                  render={({ field }) => (
+                    <TextField
+                      select
+                      fullWidth
+                      label="Estatus"
+                      disabled={saving}
+                      {...field}
+                      error={!!errors.estado}
+                      helperText={errors.estado?.message}
+                    >
+                      <MenuItem value="">
+                        <em>-- Seleccionar una opción --</em>
                       </MenuItem>
-                    ))}
-                  </TextField>
-                )}
-              />
+
+                      {ESTADOS.map((item) => (
+                        <MenuItem key={item.id} value={item.id}>
+                          {item.nombre}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  )}
+                />
+              </Grid>
             </Grid>
-          </Grid>
+          )}
         </DialogContent>
 
         <DialogActions>
           <Button
             onClick={handleDialogClose}
+            disabled={saving}
             sx={{
               backgroundColor: "red",
               color: "white",
@@ -176,15 +262,20 @@ export default function EditImportaciones({ open, handleClose, id }) {
 
           <Button
             type="submit"
+            disabled={loading || saving || Boolean(errorCarga)}
             sx={{
               backgroundColor: "#1565c0",
               color: "white",
               "&:hover": {
                 backgroundColor: "#0d47a1",
               },
+              "&.Mui-disabled": {
+                backgroundColor: "rgba(21, 101, 192, 0.35)",
+                color: "rgba(255, 255, 255, 0.7)",
+              },
             }}
           >
-            Actualizar
+            {saving ? "Actualizando..." : "Actualizar"}
           </Button>
         </DialogActions>
       </form>

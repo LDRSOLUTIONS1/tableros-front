@@ -110,18 +110,21 @@ const ImportacionesState = ({ children }) => {
       .catch(handleError);
   };
 
-  const EditImportaciones = (data) => {
-    MethodPut(`/importaciones/${data.id}`, data)
-      .then((res) => {
-        dispatch({ type: EDIT_IMPORTACIONES, payload: res.data });
-        Swal.fire({
-          title: "Éxito",
-          text: "Fuente de Excel actualizada correctamente",
-          icon: "success",
-        });
-        GetImportaciones();
-      })
-      .catch(handleError);
+  const EditImportaciones = async (data) => {
+    try {
+      const res = await MethodPut(`/importaciones/${data.id}`, data);
+      dispatch({ type: EDIT_IMPORTACIONES, payload: res.data });
+      Swal.fire({
+        title: "Éxito",
+        text: "Fuente de Excel actualizada correctamente",
+        icon: "success",
+      });
+      GetImportaciones();
+      return true;
+    } catch (error) {
+      handleError(error);
+      return false;
+    }
   };
 
   // Consulta el estado de la versión hasta que termine de procesarse.
