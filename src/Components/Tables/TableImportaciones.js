@@ -136,14 +136,14 @@ export default function TableImportaciones({ rows = [] }) {
       headerAlign: "center",
       minWidth: 100,
     },
-    {
-      field: "current_version_id",
-      headerName: "Versión actual",
-      flex: 1,
-      align: "center",
-      headerAlign: "center",
-      minWidth: 100,
-    },
+    // {
+    //   field: "current_version_id",
+    //   headerName: "Versión actual",
+    //   flex: 1,
+    //   align: "center",
+    //   headerAlign: "center",
+    //   minWidth: 100,
+    // },
     {
       field: "estado",
       headerName: "Estado",
